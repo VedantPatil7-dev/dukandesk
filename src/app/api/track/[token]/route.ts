@@ -55,14 +55,18 @@ export async function GET(
       return NextResponse.json({ error: "Job card not found" }, { status: 404 });
     }
 
-    // Parse checklists and photos safely
+    // Parse checklists, photos, and estimate options safely
     let parsedChecklist = {};
     let parsedPhotos: string[] = [];
+    let parsedOptions: any[] = [];
     try {
       parsedChecklist = JSON.parse(job.intakeChecklist || "{}");
     } catch {}
     try {
       parsedPhotos = JSON.parse(job.intakePhotos || "[]");
+    } catch {}
+    try {
+      parsedOptions = JSON.parse(job.estimateOptions || "[]");
     } catch {}
 
     return NextResponse.json({
@@ -70,6 +74,7 @@ export async function GET(
         ...job,
         intakeChecklist: parsedChecklist,
         intakePhotos: parsedPhotos,
+        estimateOptions: parsedOptions,
       },
     });
   } catch (err: any) {
@@ -77,7 +82,7 @@ export async function GET(
   }
 }
 
-// Allow customer to approve/decline estimate
+// Allow customer to choose part option and approve estimate
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ token: string }> }
@@ -85,7 +90,7 @@ export async function POST(
   try {
     const { token } = await params;
     const body = await request.json();
-    const { action } = body; // "APPROVE" or "DECLINE"
+    const { action, optionId, optionName, price, grade, warrantyDays, description } = body;
 
     const job = await prisma.jobSheet.findUnique({
       where: { secureToken: token },
@@ -95,15 +100,43 @@ export async function POST(
       return NextResponse.json({ error: "Job not found" }, { status: 404 });
     }
 
-    if (action === "APPROVE") {
+    if (action === "CHOOSE_PART_OPTION" || action === "APPROVE") {
+      const selectedTitle = optionName ? `${optionName} (₹${price})` : "Customer Approved Part";
+
+      // If an option was chosen, create/replace the job item
+      if (optionName && price) {
+        // Clear old draft items if any
+        await prisma.jobItem.deleteMany({
+          where: { jobSheetId: job.id },
+        });
+
+        await prisma.jobItem.create({
+          data: {
+            jobSheetId: job.id,
+            description: `${optionName} - ${job.brand} ${job.model}`,
+            grade: grade || "OEM_ORIGINAL",
+            whyReplaced: description || "Customer selected replacement part",
+            sellingPrice: Number(price),
+            warrantyDays: Number(warrantyDays || 90),
+          },
+        });
+      }
+
       const updated = await prisma.jobSheet.update({
         where: { id: job.id },
         data: {
           status: "APPROVED",
+          selectedOptionName: selectedTitle,
+          customerSelectionAlert: true, // Alerts admin & karigar in real-time!
           estimateApprovedAt: new Date(),
         },
       });
-      return NextResponse.json({ success: true, status: updated.status });
+
+      return NextResponse.json({
+        success: true,
+        status: updated.status,
+        selectedOptionName: updated.selectedOptionName,
+      });
     } else if (action === "DECLINE") {
       const updated = await prisma.jobSheet.update({
         where: { id: job.id },

@@ -206,7 +206,41 @@ async function main() {
       diagnosticNote: "Inner AMOLED pixel bleeding from bottom impact. Touch grid line broken. Frame straightened.",
       status: "READY",
       secureToken: "dd-8902-token",
+      selectedOptionName: "OEM Original Grade (₹3,400)",
+      customerSelectionAlert: true,
       estimateApprovedAt: new Date(Date.now() - 3600000 * 4),
+      estimateOptions: JSON.stringify([
+        {
+          id: "opt_oem_13",
+          name: "OEM Original Grade",
+          grade: "OEM_ORIGINAL",
+          price: 3400,
+          warrantyDays: 180,
+          accuracy: "100% Color & Touch Accuracy",
+          description: "Full AMOLED unit. 180-day direct replacement warranty. Best for long-term durability.",
+          isRecommended: true,
+        },
+        {
+          id: "opt_copy_13",
+          name: "First Copy / Grade A",
+          grade: "FIRST_COPY",
+          price: 1750,
+          warrantyDays: 30,
+          accuracy: "80% Brightness & Refresh",
+          description: "Affordable temporary fix. Good day-to-day display with 30-day testing window.",
+          isRecommended: false,
+        },
+        {
+          id: "opt_chip_13",
+          name: "Chipset / IC Repair",
+          grade: "IC_CHIP_LEVEL",
+          price: 1200,
+          warrantyDays: 15,
+          accuracy: "Micro-soldering fix",
+          description: "Micro-soldering repair for backlight coil. Saves motherboard from swap.",
+          isRecommended: false,
+        },
+      ]),
       items: {
         create: [
           {
@@ -246,6 +280,28 @@ async function main() {
       diagnosticNote: "Battery cell degradation (health 68%). Charging cycle 1240. Risk of puffing.",
       status: "ESTIMATE_SENT",
       secureToken: "dd-8903-token",
+      estimateOptions: JSON.stringify([
+        {
+          id: "opt_s21_oem",
+          name: "OEM Original Battery (4000mAh)",
+          grade: "OEM_ORIGINAL",
+          price: 1850,
+          warrantyDays: 180,
+          accuracy: "100% Backup Life (Same as New)",
+          description: "Original Samsung certified cell with thermal protection sensor.",
+          isRecommended: true,
+        },
+        {
+          id: "opt_s21_copy",
+          name: "Compatible Grade-A Battery",
+          grade: "FIRST_COPY",
+          price: 1100,
+          warrantyDays: 60,
+          accuracy: "85% Backup Capacity",
+          description: "Budget-friendly reliable replacement battery with 60 days warranty.",
+          isRecommended: false,
+        },
+      ]),
       items: {
         create: [
           {

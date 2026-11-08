@@ -107,6 +107,9 @@ model JobSheet {
   diagnosticNote      String?   // Karigar diagnosis & voice-to-text transcript
   status              String    @default("INTAKE") // "INTAKE", "DIAGNOSED", "ESTIMATE_SENT", "APPROVED", "IN_PROGRESS", "READY", "DELIVERED", "CANCELLED"
   secureToken         String    @unique // Token for public customer tracking URL
+  estimateOptions     String    @default("[]") // JSON string of options for customer selection
+  selectedOptionName  String?   // e.g. "OEM Original Grade (₹3,400)"
+  customerSelectionAlert Boolean @default(false) // Triggered when customer selects their choice to alert karigar/admin
   estimateApprovedAt  DateTime?
   deliveredAt         DateTime?
   reviewRequestedAt   DateTime?

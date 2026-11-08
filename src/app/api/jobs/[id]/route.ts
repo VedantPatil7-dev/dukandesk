@@ -51,6 +51,8 @@ export async function PATCH(
     const {
       status,
       diagnosticNote,
+      estimateOptions,
+      dismissAlert,
       items, // array of items to add or replace
       invoiceData, // if settling: { invoiceType, paymentMode, cashPaid, upiPaid, isGst }
     } = body;
@@ -68,6 +70,10 @@ export async function PATCH(
     const updateData: any = {};
     if (status) updateData.status = status;
     if (diagnosticNote !== undefined) updateData.diagnosticNote = diagnosticNote;
+    if (estimateOptions !== undefined) {
+      updateData.estimateOptions = typeof estimateOptions === "string" ? estimateOptions : JSON.stringify(estimateOptions);
+    }
+    if (dismissAlert) updateData.customerSelectionAlert = false;
     if (status === "APPROVED") updateData.estimateApprovedAt = new Date();
     if (status === "DELIVERED") updateData.deliveredAt = new Date();
 
