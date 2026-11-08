@@ -1,0 +1,163 @@
+// This is your Prisma schema file for DukanDesk
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Shop {
+  id              String   @id @default(cuid())
+  name            String
+  code            String   @unique
+  ownerName       String
+  phone           String
+  gstin           String?
+  address         String
+  upiVpa          String?  // e.g. saimobiles@okaxis for Dynamic UPI QR
+  googleReviewUrl String?  // e.g. https://g.page/r/sample/review
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  users          User[]
+  customers      Customer[]
+  jobSheets      JobSheet[]
+  suppliers      Supplier[]
+  inventoryItems InventoryItem[]
+  invoices       Invoice[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  shopId    String
+  name      String
+  role      String   @default("TECHNICIAN") // "OWNER" | "TECHNICIAN"
+  pin       String   // 4-digit quick pin for counter switching (e.g. 1234)
+  phone     String?
+  createdAt DateTime @default(now())
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  shopId    String
+  name      String
+  phone     String   // Indexed for fast lookup
+  createdAt DateTime @default(now())
+
+  shop      Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  jobSheets JobSheet[]
+
+  @@index([phone])
+}
+
+model Supplier {
+  id             String   @id @default(cuid())
+  shopId         String
+  name           String   // e.g. "Raju Bhai Screen Wholesale"
+  phone          String?
+  marketLocation String?  // e.g. "Shop 14, 2nd Floor, Gaffar Market"
+  pendingBalance Float    @default(0.0) // Supplier udhari (credit) balance
+  createdAt      DateTime @default(now())
+
+  shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  jobItems JobItem[]
+}
+
+model InventoryItem {
+  id                  String   @id @default(cuid())
+  shopId              String
+  name                String   // e.g. "iPhone 13 OLED Display Unit"
+  category            String   // "DISPLAY", "BATTERY", "CHARGING_PORT", "HOUSING", "IC_CHIP", "CAMERA", "SPEAKER"
+  grade               String   // "OEM_ORIGINAL", "FIRST_COPY", "GENERIC"
+  compatibleModels    String   // e.g. "iPhone 13, iPhone 13 Pro"
+  costPrice           Float    // Masked from technicians
+  sellingPrice        Float
+  stockQuantity       Int      @default(0)
+  defaultWarrantyDays Int      @default(90)
+  createdAt           DateTime @default(now())
+
+  shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  jobItems JobItem[]
+}
+
+model JobSheet {
+  id                  String    @id @default(cuid())
+  shopId              String
+  customerId          String
+  jobNumber           String    @unique // e.g. "#DD-26-8902"
+  deviceType          String    @default("MOBILE") // "MOBILE", "LAPTOP", "TABLET"
+  brand               String    // e.g. "Apple", "Samsung", "Xiaomi"
+  model               String    // e.g. "iPhone 13 (128 GB)"
+  color               String?
+  imeiSerial          String?
+  patternCode         String?   // e.g. "0-1-2-4-6" for 3x3 pattern lock
+  pinCode             String?   // e.g. "1409"
+  isDeadOnArrival     Boolean   @default(false)
+  simTrayReturned     Boolean   @default(false)
+  accessoriesReturned String?   // "Back cover & SIM card returned to customer"
+  intakeChecklist     String    @default("{}") // JSON string: { "frontGlass": "BROKEN", "touch": "OK" }
+  intakePhotos        String    @default("[]") // JSON string: array of URLs or base64 previews
+  reportedIssue       String    // Customer stated issue
+  diagnosticNote      String?   // Karigar diagnosis & voice-to-text transcript
+  status              String    @default("INTAKE") // "INTAKE", "DIAGNOSED", "ESTIMATE_SENT", "APPROVED", "IN_PROGRESS", "READY", "DELIVERED", "CANCELLED"
+  secureToken         String    @unique // Token for public customer tracking URL
+  estimateApprovedAt  DateTime?
+  deliveredAt         DateTime?
+  reviewRequestedAt   DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customer Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items    JobItem[]
+  invoice  Invoice?
+
+  @@index([secureToken])
+  @@index([status])
+}
+
+model JobItem {
+  id              String   @id @default(cuid())
+  jobSheetId      String
+  inventoryItemId String?
+  supplierId      String?
+  description     String   // e.g. "OLED Display Unit"
+  grade           String   @default("OEM_ORIGINAL") // "OEM_ORIGINAL", "FIRST_COPY", "IC_CHIP_LEVEL", "LABOR_SERVICE"
+  whyReplaced     String?  // Plain language explanation for customer
+  costPrice       Float    @default(0.0) // Masked from technicians
+  sellingPrice    Float    @default(0.0)
+  warrantyDays    Int      @default(90)
+  isRmaWarranty   Boolean  @default(false) // True if warranty replacement rework
+  createdAt       DateTime @default(now())
+
+  jobSheet      JobSheet       @relation(fields: [jobSheetId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  supplier      Supplier?      @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  shopId        String
+  jobSheetId    String   @unique
+  invoiceNumber String   // e.g. "INV-2026-0089"
+  invoiceType   String   @default("CASH_MEMO") // "CASH_MEMO" or "GST_TAX_INVOICE"
+  subtotal      Float
+  discount      Float    @default(0.0)
+  cgst          Float    @default(0.0) // 9% for GST
+  sgst          Float    @default(0.0) // 9% for GST
+  totalAmount   Float
+  paymentMode   String   @default("CASH") // "CASH", "UPI", "SPLIT"
+  cashPaid      Float    @default(0.0)
+  upiPaid       Float    @default(0.0)
+  upiTxnRef     String?
+  createdAt     DateTime @default(now())
+
+  shop     Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  jobSheet JobSheet @relation(fields: [jobSheetId], references: [id], onDelete: Cascade)
+}
