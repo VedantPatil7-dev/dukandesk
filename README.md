@@ -220,5 +220,5 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser!
 ## 👨‍💻 Author & Credits
 
 * **Architect & Developer:** Vedant Patil ([@VedantPatil7-dev](https://github.com/VedantPatil7-dev))
-* **Email:** vedapoobsl63@gmail.com
+* **Email:** vedantpatil7608@gmail.com
 * **Project Status:** Under Active Development 🚀
