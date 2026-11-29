@@ -172,7 +172,7 @@ The application uses Prisma ORM with strict multi-tenant row scoping (`shopId` f
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/dukandesk.git
+git clone https://github.com/VedantPatil7-dev/dukandesk.git
 cd dukandesk
 ```
 
@@ -219,6 +219,6 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser!
 
 ## 👨‍💻 Author & Credits
 
-* **Architect & Developer:** Vedant Patil ([@vedantpatil](https://github.com))
+* **Architect & Developer:** Vedant Patil ([@VedantPatil7-dev](https://github.com/VedantPatil7-dev))
 * **Email:** vedapoobsl63@gmail.com
 * **Project Status:** Under Active Development 🚀
